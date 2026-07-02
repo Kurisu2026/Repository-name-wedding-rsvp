@@ -1,0 +1,902 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Wedding RSVP</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;0,600;1,400;1,500&family=Work+Sans:wght@300;400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+  :root{
+    --ink:#15141b;
+    --ink-soft:#1f1e27;
+    --champagne:#cba35c;
+    --champagne-soft:#e3c98d;
+    --ivory:#f6efe3;
+    --ember:#b5574a;
+    --sage:#7c8a68;
+    --line: rgba(246,239,227,0.16);
+    --shadow: 0 20px 60px rgba(0,0,0,0.45);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--ink);
+    color:var(--ivory);
+    font-family:'Work Sans', sans-serif;
+    font-weight:300;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  @media (prefers-reduced-motion: reduce){
+    *{animation-duration:0.01ms !important; animation-iteration-count:1 !important; transition-duration:0.01ms !important;}
+  }
+  h1,h2,h3,.serif{font-family:'Cormorant Garamond', serif;}
+  a{color:inherit;}
+  button{font-family:inherit;cursor:pointer;}
+  ::selection{background:var(--champagne); color:var(--ink);}
+
+  /* ---------- utility ---------- */
+  .eyebrow{
+    font-family:'Space Mono', monospace;
+    font-size:11px;
+    letter-spacing:0.28em;
+    text-transform:uppercase;
+    color:var(--champagne-soft);
+  }
+  .btn{
+    display:inline-flex; align-items:center; gap:8px;
+    padding:13px 26px;
+    border-radius:2px;
+    border:1px solid var(--champagne);
+    background:transparent;
+    color:var(--ivory);
+    font-size:13px;
+    letter-spacing:0.14em;
+    text-transform:uppercase;
+    transition:background .25s ease, color .25s ease, transform .15s ease;
+  }
+  .btn:hover{background:var(--champagne); color:var(--ink);}
+  .btn:active{transform:scale(0.97);}
+  .btn.solid{background:var(--champagne); color:var(--ink);}
+  .btn.solid:hover{background:var(--champagne-soft);}
+  .btn.ghost{border-color:var(--line);}
+  .btn.ghost:hover{background:rgba(246,239,227,0.08); color:var(--ivory);}
+  .btn.small{padding:8px 14px; font-size:11px;}
+  .btn.danger{border-color:var(--ember); color:var(--ember);}
+  .btn.danger:hover{background:var(--ember); color:var(--ivory);}
+  .btn:disabled{opacity:0.4; cursor:not-allowed;}
+  .btn:disabled:hover{background:transparent; color:var(--ivory);}
+  input[type=text], input[type=number], input[type=datetime-local], textarea{
+    width:100%;
+    background:rgba(246,239,227,0.05);
+    border:1px solid var(--line);
+    color:var(--ivory);
+    font-family:'Work Sans', sans-serif;
+    font-size:14px;
+    padding:11px 13px;
+    border-radius:2px;
+    outline:none;
+    transition:border-color .2s ease, background .2s ease;
+  }
+  input::placeholder, textarea::placeholder{color:rgba(246,239,227,0.35);}
+  input:focus, textarea:focus{border-color:var(--champagne); background:rgba(246,239,227,0.08);}
+  label{display:block; font-size:11px; letter-spacing:0.1em; text-transform:uppercase; color:var(--champagne-soft); margin-bottom:6px;}
+  .field{margin-bottom:16px;}
+  :focus-visible{outline:2px solid var(--champagne); outline-offset:2px;}
+
+  /* ---------- loader ---------- */
+  #loader{
+    position:fixed; inset:0; background:var(--ink); z-index:999;
+    display:flex; align-items:center; justify-content:center; flex-direction:column; gap:14px;
+    transition:opacity .5s ease;
+  }
+  #loader .mark{font-family:'Cormorant Garamond',serif; font-style:italic; font-size:26px; color:var(--champagne);}
+  #loader .bar{width:120px; height:1px; background:var(--line); position:relative; overflow:hidden;}
+  #loader .bar::after{content:'';position:absolute; inset:0; width:40%; background:var(--champagne); animation:load 1.1s ease-in-out infinite;}
+  @keyframes load{0%{transform:translateX(-100%)}100%{transform:translateX(350%)}}
+  #app{opacity:0; transition:opacity .6s ease;}
+  #app.ready{opacity:1;}
+
+  /* ---------- hero ---------- */
+  .hero{
+    position:relative; min-height:100svh; display:flex; align-items:center; justify-content:center;
+    overflow:hidden; text-align:center;
+  }
+  .hero-bg{position:absolute; inset:0; z-index:0; background:var(--ink);}
+  .hero-bg video{
+    position:absolute; top:50%; left:50%; width:110%; height:110%; object-fit:cover;
+    transform:translate(-50%,-50%) scale(1.08);
+    filter: blur(9px) brightness(0.5) saturate(1.05);
+  }
+  .hero-bg.no-video{
+    background:
+      radial-gradient(circle at 20% 20%, rgba(203,163,92,0.20), transparent 55%),
+      radial-gradient(circle at 80% 75%, rgba(181,87,74,0.18), transparent 55%),
+      linear-gradient(160deg, #15141b 0%, #1f1e27 55%, #14131a 100%);
+  }
+  .hero-bg.no-video::before, .hero-bg.no-video::after{
+    content:''; position:absolute; border-radius:50%; filter:blur(2px); opacity:0.5;
+    background:var(--champagne); animation:drift 22s linear infinite;
+  }
+  .hero-bg.no-video::before{width:5px; height:5px; top:30%; left:15%; animation-duration:26s;}
+  .hero-bg.no-video::after{width:3px; height:3px; top:65%; left:70%; background:var(--ivory); animation-duration:19s; animation-direction:reverse;}
+  @keyframes drift{
+    0%{transform:translate(0,0);} 50%{transform:translate(40px,-60px);} 100%{transform:translate(0,0);}
+  }
+  .hero-scrim{position:absolute; inset:0; z-index:1; background:linear-gradient(180deg, rgba(21,20,27,0.35) 0%, rgba(21,20,27,0.55) 55%, rgba(21,20,27,0.92) 100%);}
+  .hero-content{position:relative; z-index:2; padding:32px; max-width:720px;}
+  .seal-badge{
+    width:64px; height:64px; margin:0 auto 22px; border:1px solid var(--champagne);
+    border-radius:50%; display:flex; align-items:center; justify-content:center;
+    font-family:'Cormorant Garamond',serif; font-style:italic; font-size:20px; color:var(--champagne-soft);
+    letter-spacing:0.05em;
+  }
+  .hero-names{font-size:clamp(46px,9vw,96px); font-weight:500; line-height:1.05; margin:0;}
+  .hero-amp{color:var(--champagne); font-style:italic; padding:0 14px;}
+  .hero-rule{width:46px; height:1px; background:var(--champagne); margin:26px auto;}
+  .hero-date{font-family:'Space Mono',monospace; font-size:13px; letter-spacing:0.22em; text-transform:uppercase; color:var(--ivory); opacity:0.9;}
+  .hero-venue{margin-top:6px; font-size:14px; color:rgba(246,239,227,0.65);}
+  .countdown{display:flex; gap:26px; justify-content:center; margin-top:38px; flex-wrap:wrap;}
+  .countdown .cd-num{font-family:'Cormorant Garamond',serif; font-size:34px; color:var(--champagne-soft);}
+  .countdown .cd-label{font-family:'Space Mono',monospace; font-size:10px; letter-spacing:0.18em; text-transform:uppercase; opacity:0.55; margin-top:4px;}
+  .countdown .cd-item{text-align:center;}
+  .hero-actions{margin-top:44px; display:flex; gap:14px; justify-content:center; flex-wrap:wrap;}
+  .scroll-cue{position:absolute; bottom:28px; left:50%; transform:translateX(-50%); z-index:2; font-size:10px; letter-spacing:0.2em; text-transform:uppercase; opacity:0.6; display:flex; flex-direction:column; align-items:center; gap:8px;}
+  .scroll-cue .line{width:1px; height:30px; background:var(--champagne); animation:pulse 2s ease-in-out infinite;}
+  @keyframes pulse{0%,100%{opacity:0.3} 50%{opacity:1}}
+
+  /* ---------- details section ---------- */
+  .section{padding:100px 24px; max-width:960px; margin:0 auto;}
+  .section-head{text-align:center; margin-bottom:56px;}
+  .section-head h2{font-size:clamp(30px,4vw,44px); font-weight:500; margin:10px 0 0;}
+  .story{max-width:560px; margin:22px auto 0; text-align:center; font-size:16px; line-height:1.8; color:rgba(246,239,227,0.75);}
+  .detail-grid{display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:1px; background:var(--line); border:1px solid var(--line);}
+  .detail-card{background:var(--ink); padding:36px 28px; text-align:center;}
+  .detail-card .di{font-family:'Space Mono',monospace; font-size:10px; letter-spacing:0.2em; text-transform:uppercase; color:var(--champagne-soft); margin-bottom:14px;}
+  .detail-card h3{font-size:24px; margin:0 0 8px; font-weight:500;}
+  .detail-card p{margin:0; font-size:13px; color:rgba(246,239,227,0.6); line-height:1.6;}
+
+  /* ---------- rsvp lookup ---------- */
+  .lookup{background:var(--ink-soft); border-top:1px solid var(--line); border-bottom:1px solid var(--line);}
+  .lookup-inner{max-width:520px; margin:0 auto; padding:90px 24px; text-align:center;}
+  .lookup form{display:flex; gap:10px; margin-top:26px;}
+  .lookup input{text-transform:uppercase; letter-spacing:0.1em; text-align:center; font-family:'Space Mono',monospace;}
+  .lookup-error{color:var(--ember); font-size:12px; margin-top:12px; min-height:16px;}
+
+  footer{text-align:center; padding:60px 24px 40px; font-size:11px; letter-spacing:0.14em; text-transform:uppercase; color:rgba(246,239,227,0.35);}
+
+  /* ---------- admin toggle + drawer ---------- */
+  #adminToggle{
+    position:fixed; bottom:22px; right:22px; z-index:60;
+    width:48px; height:48px; border-radius:50%; border:1px solid var(--line);
+    background:var(--ink-soft); color:var(--champagne-soft);
+    display:flex; align-items:center; justify-content:center; box-shadow:var(--shadow);
+    transition:transform .2s ease, border-color .2s ease;
+  }
+  #adminToggle:hover{border-color:var(--champagne); transform:rotate(35deg);}
+  .drawer{
+    position:fixed; top:0; right:0; height:100%; width:420px; max-width:92vw;
+    background:var(--ink-soft); border-left:1px solid var(--line); z-index:70;
+    transform:translateX(100%); transition:transform .35s cubic-bezier(.4,0,.2,1);
+    display:flex; flex-direction:column; box-shadow:-30px 0 60px rgba(0,0,0,0.4);
+  }
+  .drawer.open{transform:translateX(0);}
+  .drawer-head{display:flex; align-items:center; justify-content:space-between; padding:22px 24px; border-bottom:1px solid var(--line);}
+  .drawer-head h3{margin:0; font-size:22px; font-weight:500;}
+  .drawer-close{background:none;border:none;color:var(--ivory);font-size:22px;line-height:1;opacity:0.6;}
+  .drawer-close:hover{opacity:1;}
+  .tabs{display:flex; border-bottom:1px solid var(--line);}
+  .tab{flex:1; padding:14px; text-align:center; font-size:12px; letter-spacing:0.12em; text-transform:uppercase; background:none; border:none; color:rgba(246,239,227,0.5); border-bottom:2px solid transparent;}
+  .tab.active{color:var(--champagne); border-color:var(--champagne);}
+  .drawer-body{flex:1; overflow-y:auto; padding:24px;}
+  .pane{display:none;}
+  .pane.active{display:block;}
+  .hint{font-size:11px; color:rgba(246,239,227,0.4); margin-top:-10px; margin-bottom:16px; line-height:1.5;}
+  .add-row{display:flex; gap:8px; margin-bottom:22px;}
+  .add-row input{flex:1;}
+  .invite-list{display:flex; flex-direction:column; gap:10px;}
+  .invite-row{
+    border:1px solid var(--line); border-radius:2px; padding:12px 14px;
+    display:flex; align-items:center; justify-content:space-between; gap:10px; background:rgba(246,239,227,0.03);
+  }
+  .invite-name{font-size:14px;}
+  .invite-meta{font-size:10px; letter-spacing:0.06em; margin-top:3px; font-family:'Space Mono',monospace;}
+  .badge{padding:3px 8px; border-radius:20px; font-size:9px; letter-spacing:0.1em; text-transform:uppercase; font-family:'Space Mono',monospace;}
+  .badge.pending{background:rgba(246,239,227,0.1); color:rgba(246,239,227,0.6);}
+  .badge.attending{background:rgba(124,138,104,0.2); color:#a7b892;}
+  .badge.declined{background:rgba(181,87,74,0.2); color:#dd9a8f;}
+  .invite-actions{display:flex; gap:6px;}
+  .icon-btn{background:none; border:1px solid var(--line); color:var(--ivory); width:30px; height:30px; border-radius:2px; display:flex; align-items:center; justify-content:center; font-size:14px;}
+  .icon-btn:hover{border-color:var(--champagne); color:var(--champagne);}
+  .empty-state{text-align:center; padding:40px 10px; color:rgba(246,239,227,0.4); font-size:13px;}
+  .save-row{display:flex; justify-content:flex-end; gap:10px; margin-top:6px;}
+  .toast{
+    position:fixed; bottom:28px; left:50%; transform:translateX(-50%) translateY(20px); z-index:200;
+    background:var(--champagne); color:var(--ink); padding:12px 22px; border-radius:2px; font-size:13px;
+    opacity:0; transition:all .3s ease; pointer-events:none;
+  }
+  .toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+
+  /* ---------- modals ---------- */
+  .modal-overlay{
+    position:fixed; inset:0; background:rgba(10,9,13,0.72); backdrop-filter:blur(6px);
+    display:none; align-items:center; justify-content:center; z-index:100; padding:20px;
+  }
+  .modal-overlay.open{display:flex;}
+  .modal{
+    background:var(--ink-soft); border:1px solid var(--line); max-width:460px; width:100%;
+    padding:38px 34px; position:relative; box-shadow:var(--shadow); max-height:90vh; overflow-y:auto;
+  }
+  .modal-close{position:absolute; top:16px; right:16px; background:none; border:none; color:var(--ivory); font-size:20px; opacity:0.6;}
+  .modal-close:hover{opacity:1;}
+  .modal-eyebrow{text-align:center; margin-bottom:8px;}
+  .modal h2{text-align:center; font-size:30px; margin:0 0 4px;}
+  .modal .sub{text-align:center; font-size:13px; color:rgba(246,239,227,0.55); margin-bottom:28px;}
+  .attend-toggle{display:flex; gap:10px; margin-bottom:20px;}
+  .attend-opt{flex:1; padding:16px 8px; border:1px solid var(--line); text-align:center; font-size:13px; letter-spacing:0.08em; text-transform:uppercase; background:none; color:var(--ivory);}
+  .attend-opt.selected.yes{border-color:var(--sage); background:rgba(124,138,104,0.15); color:#c3d1af;}
+  .attend-opt.selected.no{border-color:var(--ember); background:rgba(181,87,74,0.15); color:#e6a89d;}
+  .thankyou{text-align:center; padding:20px 0;}
+  .thankyou .seal-badge{width:78px; height:78px; font-size:26px;}
+  .thankyou h2{margin-top:18px;}
+  .thankyou p{color:rgba(246,239,227,0.6); font-size:14px; line-height:1.7;}
+  .not-found{text-align:center; padding:10px 0 4px;}
+
+  /* qr modal */
+  .qr-modal .modal{max-width:340px; text-align:center;}
+  .qr-frame{position:relative; width:240px; height:240px; margin:0 auto 18px; cursor:pointer;}
+  .qr-frame svg{position:absolute; inset:0; width:100%; height:100%;}
+  .qr-canvas-wrap{position:absolute; top:50%; left:50%; transform:translate(-50%,-50%); background:var(--ivory); padding:8px; line-height:0;}
+  .qr-guest-name{font-size:20px; margin:6px 0 2px;}
+  .qr-ribbon{font-family:'Space Mono',monospace; font-size:10px; letter-spacing:0.2em; text-transform:uppercase; color:var(--champagne-soft); margin-bottom:20px;}
+  .qr-actions{display:flex; gap:10px; justify-content:center; flex-wrap:wrap;}
+
+  @media (max-width:640px){
+    .hero-actions{flex-direction:column; align-items:stretch;}
+    .lookup form{flex-direction:column;}
+    .countdown{gap:16px;}
+    .modal{padding:30px 22px;}
+    .invite-row{flex-wrap:wrap;}
+  }
+</style>
+</head>
+<body>
+
+<div id="loader"><div class="mark">Loading the invitation…</div><div class="bar"></div></div>
+
+<div id="app">
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-bg" id="heroBg"></div>
+    <div class="hero-scrim"></div>
+    <div class="hero-content">
+      <div class="eyebrow" id="heroEyebrow">Together with their families</div>
+      <div class="seal-badge" id="sealInitials">C&nbsp;·&nbsp;A</div>
+      <h1 class="hero-names"><span id="brideName">Christian</span><span class="hero-amp">&amp;</span><span id="groomName">Ailene</span></h1>
+      <div class="hero-rule"></div>
+      <div class="hero-date" id="heroDate">DATE TO BE ANNOUNCED</div>
+      <div class="hero-venue" id="heroVenue">Venue to be announced</div>
+      <div class="countdown" id="countdown"></div>
+      <div class="hero-actions">
+        <a class="btn solid" id="findInviteBtn" href="https://forms.gle/VTsfXno2NR9mCcsn7" target="_blank" rel="noopener">RSVP Now</a>
+        <button class="btn ghost" id="openAdminHero">Couple Dashboard</button>
+      </div>
+    </div>
+    <div class="scroll-cue"><span>Details</span><span class="line"></span></div>
+  </section>
+
+  <!-- STORY / DETAILS -->
+  <section class="section">
+    <div class="section-head">
+      <div class="eyebrow">Our Day</div>
+      <h2 id="storyHeading">A little of our story</h2>
+      <p class="story" id="storyText">Our story will appear here.</p>
+    </div>
+    <div class="detail-grid">
+      <div class="detail-card">
+        <div class="di">Ceremony</div>
+        <h3 id="ceremonyTime">—</h3>
+        <p id="venueNameDetail">—</p>
+      </div>
+      <div class="detail-card">
+        <div class="di">Reception</div>
+        <h3 id="receptionTime">—</h3>
+        <p id="venueAddressDetail">—</p>
+      </div>
+      <div class="detail-card">
+        <div class="di">Attire</div>
+        <h3 id="dressCodeShort">—</h3>
+        <p id="dressCodeFull">—</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- RSVP via Google Form -->
+  <section class="lookup">
+    <div class="lookup-inner">
+      <div class="eyebrow">Kindly Reply</div>
+      <h2>Scan or Tap to RSVP</h2>
+      <p class="story" style="margin-top:14px;">We're using a simple Google Form to collect replies — scan the code below with your phone camera, or tap the button.</p>
+      <div class="qr-frame" style="margin-top:32px;">
+        <svg viewBox="0 0 240 240" id="gformScallopSvg"></svg>
+        <div class="qr-canvas-wrap" id="gformQrWrap"></div>
+      </div>
+      <div class="hero-actions" style="margin-top:28px;">
+        <a class="btn solid" href="https://forms.gle/VTsfXno2NR9mCcsn7" target="_blank" rel="noopener">Open RSVP Form</a>
+      </div>
+    </div>
+  </section>
+
+  <footer id="footerText">Made with love — we can't wait to celebrate with you.</footer>
+
+</div>
+
+<!-- ADMIN TOGGLE -->
+<button id="adminToggle" title="Couple dashboard" aria-label="Open couple dashboard">
+  <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15 1.65 1.65 0 0 0 3.17 14H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.6a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+</button>
+
+<!-- DRAWER -->
+<div class="drawer" id="drawer">
+  <div class="drawer-head">
+    <h3>Couple Dashboard</h3>
+    <button class="drawer-close" id="drawerClose" aria-label="Close">&times;</button>
+  </div>
+  <div class="tabs">
+    <button class="tab active" data-tab="details">Wedding Details</button>
+    <button class="tab" data-tab="invites">Invites</button>
+  </div>
+  <div class="drawer-body">
+    <div class="pane active" id="pane-details">
+      <div class="field"><label>Bride's name</label><input type="text" id="setBride"></div>
+      <div class="field"><label>Groom's name</label><input type="text" id="setGroom"></div>
+      <div class="field"><label>Date &amp; time</label><input type="datetime-local" id="setDate"></div>
+      <div class="field"><label>Venue name</label><input type="text" id="setVenueName"></div>
+      <div class="field"><label>Venue address</label><input type="text" id="setVenueAddress"></div>
+      <div class="field"><label>Ceremony time</label><input type="text" id="setCeremonyTime" placeholder="4:00 PM"></div>
+      <div class="field"><label>Reception time</label><input type="text" id="setReceptionTime" placeholder="6:30 PM"></div>
+      <div class="field"><label>Dress code</label><input type="text" id="setDressCode" placeholder="Garden Formal"></div>
+      <div class="field"><label>Our story</label><textarea id="setStory" rows="4"></textarea></div>
+      <div class="field">
+        <label>Background video URL (optional)</label>
+        <input type="text" id="setVideo" placeholder="https://example.com/your-video.mp4">
+        <div class="hint">Paste a direct .mp4 link. Leave blank to use the animated backdrop.</div>
+      </div>
+      <div class="save-row">
+        <button class="btn solid" id="saveDetails">Save Changes</button>
+      </div>
+    </div>
+    <div class="pane" id="pane-invites">
+      <div class="hint">Add a guest to generate their personal invite link and QR code. Each is unique, so you always know who's replied.</div>
+      <div class="add-row">
+        <input type="text" id="newGuestName" placeholder="Guest or family name">
+        <button class="btn solid small" id="addGuestBtn">Add</button>
+      </div>
+      <div class="invite-list" id="inviteList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- RSVP MODAL -->
+<div class="modal-overlay" id="rsvpOverlay">
+  <div class="modal">
+    <button class="modal-close" id="rsvpClose" aria-label="Close">&times;</button>
+
+    <div id="rsvpFormView">
+      <div class="modal-eyebrow eyebrow">You're Invited</div>
+      <h2 id="rsvpGuestName">Guest Name</h2>
+      <div class="sub">Please let us know if you'll be joining us</div>
+      <form id="rsvpForm">
+        <div class="attend-toggle">
+          <button type="button" class="attend-opt yes" data-val="attending">Joyfully Accept</button>
+          <button type="button" class="attend-opt no" data-val="declined">Regretfully Decline</button>
+        </div>
+        <div class="field" id="partySizeField" style="display:none;">
+          <label>Number in your party</label>
+          <input type="number" id="partySize" min="1" max="10" value="1">
+        </div>
+        <div class="field">
+          <label>Message for the couple (optional)</label>
+          <textarea id="rsvpMessage" rows="3" placeholder="Well wishes, song requests, dietary notes…"></textarea>
+        </div>
+        <button class="btn solid" type="submit" style="width:100%;">Send RSVP</button>
+      </form>
+    </div>
+
+    <div id="rsvpThanksView" class="thankyou" style="display:none;">
+      <div class="seal-badge">✓</div>
+      <h2 id="thanksHeading">Thank you!</h2>
+      <p id="thanksMessage">Your response has been recorded.</p>
+      <button class="btn ghost" id="editRsvpBtn">Edit my response</button>
+    </div>
+
+    <div id="rsvpNotFoundView" class="not-found" style="display:none;">
+      <div class="modal-eyebrow eyebrow">Hmm</div>
+      <h2>Invite not found</h2>
+      <p class="sub">That code doesn't match one of our invitations. Please double-check with the couple.</p>
+    </div>
+  </div>
+</div>
+
+<!-- QR MODAL -->
+<div class="modal-overlay qr-modal" id="qrOverlay">
+  <div class="modal">
+    <button class="modal-close" id="qrClose" aria-label="Close">&times;</button>
+    <div class="modal-eyebrow eyebrow">Personal Invite</div>
+    <div class="qr-frame">
+      <svg viewBox="0 0 240 240" id="scallopSvg"></svg>
+      <div class="qr-canvas-wrap" id="qrCanvasWrap"></div>
+    </div>
+    <div class="qr-guest-name" id="qrGuestName">Guest Name</div>
+    <div class="qr-ribbon">Scan to RSVP</div>
+    <div class="qr-actions">
+      <button class="btn ghost small" id="copyLinkBtn">Copy Link</button>
+      <button class="btn solid small" id="downloadQrBtn">Download QR</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+(function(){
+
+  const DEFAULTS = {
+    bride: "Christian",
+    groom: "Ailene",
+    weddingDate: "2026-08-23T16:00",
+    venueName: "AQUILA Crystal Palace Tagaytay Events Place",
+    venueAddress: "328 Brgy. Maitim 2nd East, Emilio Aguinaldo Highway, 4120 Tagaytay City, Calabarzon",
+    story: "Two families, one long table, and a promise we've been circling toward since the day we met. We'd love nothing more than to have you there as we make it official.",
+    ceremonyTime: "4:00 PM",
+    receptionTime: "6:30 PM",
+    dressCode: "Garden Formal — earth tones encouraged",
+    videoUrl: ""
+  };
+
+  let settings = { ...DEFAULTS };
+  let invites = [];
+  let currentInviteId = null;
+  let countdownTimer = null;
+
+  const $ = (id) => document.getElementById(id);
+  const qs = (sel, root=document) => root.querySelector(sel);
+  const qsa = (sel, root=document) => Array.from(root.querySelectorAll(sel));
+
+  function toast(msg){
+    const t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(()=> t.classList.remove('show'), 2200);
+  }
+
+  function genId(){
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    let id;
+    do{
+      id = Array.from({length:6}, ()=> chars[Math.floor(Math.random()*chars.length)]).join('');
+    } while(invites.some(i => i.id === id));
+    return id;
+  }
+
+  function escapeHtml(s){
+    const d = document.createElement('div');
+    d.textContent = s == null ? '' : String(s);
+    return d.innerHTML;
+  }
+
+  /* ---------------- storage ---------------- */
+  async function loadSettings(){
+    try{
+      const res = await window.storage.get('wedding-settings', true);
+      if(res && res.value){
+        settings = { ...DEFAULTS, ...JSON.parse(res.value) };
+      }
+    }catch(e){ /* key not found yet -> keep defaults */ }
+  }
+
+  async function saveSettings(){
+    try{
+      await window.storage.set('wedding-settings', JSON.stringify(settings), true);
+      return true;
+    }catch(e){
+      console.error('Failed to save settings', e);
+      toast('Could not save — please try again');
+      return false;
+    }
+  }
+
+  async function loadInvites(){
+    try{
+      const res = await window.storage.get('wedding-invites', true);
+      if(res && res.value){
+        invites = JSON.parse(res.value);
+      }
+    }catch(e){ invites = []; }
+  }
+
+  async function saveInvites(){
+    try{
+      await window.storage.set('wedding-invites', JSON.stringify(invites), true);
+      return true;
+    }catch(e){
+      console.error('Failed to save invites', e);
+      toast('Could not save — please try again');
+      return false;
+    }
+  }
+
+  /* ---------------- rendering ---------------- */
+  function initials(name){
+    return (name || '?').trim().charAt(0).toUpperCase();
+  }
+
+  function renderHero(){
+    $('brideName').textContent = settings.bride;
+    $('groomName').textContent = settings.groom;
+    $('sealInitials').textContent = initials(settings.bride) + ' · ' + initials(settings.groom);
+    document.title = settings.bride + ' & ' + settings.groom + ' — RSVP';
+
+    const bg = $('heroBg');
+    bg.innerHTML = '';
+    if(settings.videoUrl && settings.videoUrl.trim()){
+      bg.classList.remove('no-video');
+      const video = document.createElement('video');
+      video.src = settings.videoUrl.trim();
+      video.autoplay = true; video.muted = true; video.loop = true; video.playsInline = true;
+      bg.appendChild(video);
+    } else {
+      bg.classList.add('no-video');
+    }
+
+    if(settings.weddingDate){
+      const d = new Date(settings.weddingDate);
+      if(!isNaN(d)){
+        $('heroDate').textContent = d.toLocaleDateString(undefined, { weekday:'long', year:'numeric', month:'long', day:'numeric' }).toUpperCase() + ' · ' + d.toLocaleTimeString(undefined, {hour:'numeric', minute:'2-digit'});
+      }
+    }
+    $('heroVenue').textContent = settings.venueName + (settings.venueAddress ? ' — ' + settings.venueAddress : '');
+
+    $('storyText').textContent = settings.story;
+    $('ceremonyTime').textContent = settings.ceremonyTime;
+    $('venueNameDetail').textContent = settings.venueName;
+    $('receptionTime').textContent = settings.receptionTime;
+    $('venueAddressDetail').textContent = settings.venueAddress;
+    $('dressCodeShort').textContent = (settings.dressCode || '').split('—')[0].trim() || settings.dressCode;
+    $('dressCodeFull').textContent = settings.dressCode;
+
+    startCountdown();
+  }
+
+  function startCountdown(){
+    clearInterval(countdownTimer);
+    const target = new Date(settings.weddingDate).getTime();
+    const el = $('countdown');
+    function tick(){
+      const now = Date.now();
+      let diff = target - now;
+      if(isNaN(target) || diff <= 0){ el.innerHTML = ''; clearInterval(countdownTimer); return; }
+      const d = Math.floor(diff/86400000); diff -= d*86400000;
+      const h = Math.floor(diff/3600000); diff -= h*3600000;
+      const m = Math.floor(diff/60000); diff -= m*60000;
+      const s = Math.floor(diff/1000);
+      el.innerHTML = [['Days',d],['Hours',h],['Min',m],['Sec',s]].map(([label,val])=>
+        `<div class="cd-item"><div class="cd-num">${String(val).padStart(2,'0')}</div><div class="cd-label">${label}</div></div>`
+      ).join('');
+    }
+    tick();
+    countdownTimer = setInterval(tick, 1000);
+  }
+
+  function fillSettingsForm(){
+    $('setBride').value = settings.bride;
+    $('setGroom').value = settings.groom;
+    $('setDate').value = settings.weddingDate;
+    $('setVenueName').value = settings.venueName;
+    $('setVenueAddress').value = settings.venueAddress;
+    $('setCeremonyTime').value = settings.ceremonyTime;
+    $('setReceptionTime').value = settings.receptionTime;
+    $('setDressCode').value = settings.dressCode;
+    $('setStory').value = settings.story;
+    $('setVideo').value = settings.videoUrl;
+  }
+
+  function renderInviteList(){
+    const list = $('inviteList');
+    if(!invites.length){
+      list.innerHTML = '<div class="empty-state">No invites yet — add your first guest above.</div>';
+      return;
+    }
+    list.innerHTML = invites.slice().reverse().map(inv => {
+      const badgeClass = inv.status || 'pending';
+      const badgeLabel = inv.status === 'attending' ? 'Attending' + (inv.partySize ? ' · ' + inv.partySize : '') : inv.status === 'declined' ? 'Declined' : 'Pending';
+      return `
+        <div class="invite-row" data-id="${inv.id}">
+          <div>
+            <div class="invite-name">${escapeHtml(inv.name)}</div>
+            <div class="invite-meta"><span class="badge ${badgeClass}">${badgeLabel}</span> &nbsp;${inv.id}</div>
+          </div>
+          <div class="invite-actions">
+            <button class="icon-btn qr-btn" title="Show QR" aria-label="Show QR code">▦</button>
+            <button class="icon-btn copy-btn" title="Copy link" aria-label="Copy link">⎘</button>
+            <button class="icon-btn del-btn" title="Remove" aria-label="Remove invite">✕</button>
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  /* ---------------- drawer ---------------- */
+  function openDrawer(tab){
+    fillSettingsForm();
+    renderInviteList();
+    $('drawer').classList.add('open');
+    if(tab) switchTab(tab);
+  }
+  function closeDrawer(){ $('drawer').classList.remove('open'); }
+  function switchTab(tab){
+    qsa('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === tab));
+    qsa('.pane').forEach(p => p.classList.toggle('active', p.id === 'pane-' + tab));
+  }
+
+  /* ---------------- rsvp modal ---------------- */
+  function inviteUrl(id){
+    const url = new URL(window.location.href);
+    url.searchParams.set('invite', id);
+    return url.toString();
+  }
+
+  function openRsvpModal(invite){
+    currentInviteId = invite ? invite.id : null;
+    $('rsvpOverlay').classList.add('open');
+    qsa('#rsvpFormView, #rsvpThanksView, #rsvpNotFoundView').forEach(v => v.style.display = 'none');
+
+    if(!invite){
+      $('rsvpNotFoundView').style.display = 'block';
+      return;
+    }
+    if(invite.status === 'attending' || invite.status === 'declined'){
+      showThanks(invite);
+    } else {
+      showRsvpForm(invite);
+    }
+  }
+
+  function showRsvpForm(invite){
+    $('rsvpFormView').style.display = 'block';
+    $('rsvpGuestName').textContent = invite.name;
+    qsa('.attend-opt').forEach(b => b.classList.remove('selected'));
+    $('partySizeField').style.display = 'none';
+    $('partySize').value = invite.partySize || 1;
+    $('rsvpMessage').value = invite.message || '';
+    $('rsvpForm').dataset.choice = '';
+  }
+
+  function showThanks(invite){
+    $('rsvpThanksView').style.display = 'block';
+    if(invite.status === 'attending'){
+      $('thanksHeading').textContent = 'See you there, ' + invite.name.split(' ')[0] + '!';
+      $('thanksMessage').textContent = `You're marked as attending${invite.partySize ? ' with a party of ' + invite.partySize : ''}. We can't wait to celebrate with you.`;
+    } else {
+      $('thanksHeading').textContent = "We'll miss you";
+      $('thanksMessage').textContent = "Thanks for letting us know — you're marked as unable to attend. You're always welcome to update your reply.";
+    }
+  }
+
+  function closeRsvpModal(){ $('rsvpOverlay').classList.remove('open'); }
+
+  async function submitRsvp(choice){
+    const idx = invites.findIndex(i => i.id === currentInviteId);
+    if(idx === -1) return;
+    const partySize = choice === 'attending' ? Math.max(1, parseInt($('partySize').value || '1', 10)) : null;
+    invites[idx] = {
+      ...invites[idx],
+      status: choice,
+      partySize,
+      message: $('rsvpMessage').value.trim(),
+      respondedAt: new Date().toISOString()
+    };
+    const ok = await saveInvites();
+    if(ok){
+      showRsvpFormless();
+      showThanks(invites[idx]);
+      renderInviteList();
+    }
+  }
+  function showRsvpFormless(){
+    $('rsvpFormView').style.display = 'none';
+    $('rsvpNotFoundView').style.display = 'none';
+    $('rsvpThanksView').style.display = 'block';
+  }
+
+  /* ---------------- qr modal ---------------- */
+  function scallopPath(cx, cy, rBase, amp, bumps){
+    let d = '';
+    const steps = 240;
+    for(let i=0;i<=steps;i++){
+      const t = (i/steps) * Math.PI * 2;
+      const r = rBase + amp * Math.sin(bumps * t);
+      const x = cx + r * Math.cos(t);
+      const y = cy + r * Math.sin(t);
+      d += (i === 0 ? 'M' : 'L') + x.toFixed(2) + ',' + y.toFixed(2) + ' ';
+    }
+    return d + 'Z';
+  }
+
+  function openQrModal(invite){
+    $('qrGuestName').textContent = invite.name;
+    const svg = $('scallopSvg');
+    svg.innerHTML = `
+      <path d="${scallopPath(120,120,104,7,26)}" fill="var(--champagne)"></path>
+      <circle cx="120" cy="120" r="90" fill="var(--ivory)"></circle>
+      <path id="arcPath" d="M 40,120 A 80,80 0 1,1 200,120" fill="none"></path>
+      <text font-family="Space Mono, monospace" font-size="9" letter-spacing="3" fill="#8a7550">
+        <textPath href="#arcPath" startOffset="50%" text-anchor="middle">YOU ARE INVITED</textPath>
+      </text>`;
+    const wrap = $('qrCanvasWrap');
+    wrap.innerHTML = '';
+    const url = inviteUrl(invite.id);
+    /* eslint-disable no-undef */
+    new QRCode(wrap, { text: url, width: 148, height: 148, colorDark: '#15141b', colorLight: '#f6efe3' });
+    $('qrOverlay').dataset.link = url;
+    $('qrOverlay').dataset.name = invite.name;
+    $('qrOverlay').classList.add('open');
+  }
+  function closeQrModal(){ $('qrOverlay').classList.remove('open'); }
+
+  /* ---------------- events ---------------- */
+  function bindEvents(){
+    $('adminToggle').addEventListener('click', () => openDrawer());
+    $('openAdminHero').addEventListener('click', () => openDrawer());
+    $('drawerClose').addEventListener('click', closeDrawer);
+    qsa('.tab').forEach(t => t.addEventListener('click', () => switchTab(t.dataset.tab)));
+
+    $('saveDetails').addEventListener('click', async () => {
+      settings = {
+        bride: $('setBride').value.trim() || DEFAULTS.bride,
+        groom: $('setGroom').value.trim() || DEFAULTS.groom,
+        weddingDate: $('setDate').value || DEFAULTS.weddingDate,
+        venueName: $('setVenueName').value.trim(),
+        venueAddress: $('setVenueAddress').value.trim(),
+        ceremonyTime: $('setCeremonyTime').value.trim(),
+        receptionTime: $('setReceptionTime').value.trim(),
+        dressCode: $('setDressCode').value.trim(),
+        story: $('setStory').value.trim(),
+        videoUrl: $('setVideo').value.trim()
+      };
+      const ok = await saveSettings();
+      renderHero();
+      if(ok) toast('Wedding details saved');
+    });
+
+    $('addGuestBtn').addEventListener('click', addGuest);
+    $('newGuestName').addEventListener('keydown', e => { if(e.key === 'Enter'){ e.preventDefault(); addGuest(); }});
+
+    $('inviteList').addEventListener('click', async (e) => {
+      const row = e.target.closest('.invite-row');
+      if(!row) return;
+      const id = row.dataset.id;
+      const invite = invites.find(i => i.id === id);
+      if(e.target.closest('.qr-btn')) openQrModal(invite);
+      if(e.target.closest('.copy-btn')) copyLink(inviteUrl(id));
+      if(e.target.closest('.del-btn')){
+        if(confirm(`Remove the invite for ${invite.name}? This can't be undone.`)){
+          invites = invites.filter(i => i.id !== id);
+          await saveInvites();
+          renderInviteList();
+          toast('Invite removed');
+        }
+      }
+    });
+
+    $('rsvpClose').addEventListener('click', closeRsvpModal);
+    $('rsvpOverlay').addEventListener('click', e => { if(e.target === e.currentTarget) closeRsvpModal(); });
+
+    qsa('.attend-opt').forEach(btn => {
+      btn.addEventListener('click', () => {
+        qsa('.attend-opt').forEach(b => b.classList.remove('selected'));
+        btn.classList.add('selected');
+        $('rsvpForm').dataset.choice = btn.dataset.val;
+        $('partySizeField').style.display = btn.dataset.val === 'attending' ? 'block' : 'none';
+      });
+    });
+
+    $('rsvpForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const choice = $('rsvpForm').dataset.choice;
+      if(!choice){ toast('Please choose one option'); return; }
+      await submitRsvp(choice);
+    });
+
+    $('editRsvpBtn').addEventListener('click', () => {
+      const invite = invites.find(i => i.id === currentInviteId);
+      $('rsvpThanksView').style.display = 'none';
+      showRsvpForm(invite);
+    });
+
+    $('qrClose').addEventListener('click', closeQrModal);
+    $('qrOverlay').addEventListener('click', e => { if(e.target === e.currentTarget) closeQrModal(); });
+    $('copyLinkBtn').addEventListener('click', () => copyLink($('qrOverlay').dataset.link));
+    $('downloadQrBtn').addEventListener('click', downloadQr);
+
+    $('gformQrWrap').addEventListener('click', () => window.open(GOOGLE_FORM_URL, '_blank', 'noopener'));
+  }
+
+  async function addGuest(){
+    const raw = $('newGuestName').value.trim();
+    if(!raw) return;
+    const names = raw.split(',').map(n => n.trim()).filter(Boolean);
+    names.forEach(name => {
+      invites.push({ id: genId(), name, status: 'pending', partySize: null, message: '', respondedAt: null });
+    });
+    $('newGuestName').value = '';
+    const ok = await saveInvites();
+    renderInviteList();
+    if(ok) toast(names.length > 1 ? `${names.length} invites added` : 'Invite added');
+  }
+
+  function copyLink(url){
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(url).then(() => toast('Link copied to clipboard')).catch(() => toast(url));
+    } else {
+      toast(url);
+    }
+  }
+
+  function downloadQr(){
+    const wrap = $('qrCanvasWrap');
+    const canvas = wrap.querySelector('canvas');
+    const name = ($('qrOverlay').dataset.name || 'invite').replace(/[^a-z0-9]+/gi,'-');
+    if(canvas){
+      const a = document.createElement('a');
+      a.href = canvas.toDataURL('image/png');
+      a.download = `${name}-invite-qr.png`;
+      a.click();
+    }
+  }
+
+  const GOOGLE_FORM_URL = "https://forms.gle/VTsfXno2NR9mCcsn7";
+
+  function renderGformQr(){
+    const svg = $('gformScallopSvg');
+    svg.innerHTML = `
+      <path d="${scallopPath(120,120,104,7,26)}" fill="var(--champagne)"></path>
+      <circle cx="120" cy="120" r="90" fill="var(--ivory)"></circle>
+      <path id="gformArcPath" d="M 40,120 A 80,80 0 1,1 200,120" fill="none"></path>
+      <text font-family="Space Mono, monospace" font-size="9" letter-spacing="3" fill="#8a7550">
+        <textPath href="#gformArcPath" startOffset="50%" text-anchor="middle">TAP TO RSVP</textPath>
+      </text>`;
+    const wrap = $('gformQrWrap');
+    wrap.innerHTML = '';
+    /* eslint-disable no-undef */
+    new QRCode(wrap, { text: GOOGLE_FORM_URL, width: 148, height: 148, colorDark: '#15141b', colorLight: '#f6efe3' });
+  }
+
+  /* ---------------- init ---------------- */
+  async function init(){
+    await Promise.all([loadSettings(), loadInvites()]);
+    renderHero();
+    bindEvents();
+    renderGformQr();
+
+    $('loader').style.opacity = '0';
+    setTimeout(() => { $('loader').style.display = 'none'; }, 500);
+    $('app').classList.add('ready');
+
+    const params = new URLSearchParams(window.location.search);
+    const inviteId = params.get('invite');
+    if(inviteId){
+      const invite = invites.find(i => i.id === inviteId.toUpperCase());
+      openRsvpModal(invite || null);
+    }
+  }
+
+  init();
+})();
+</script>
+
+</body>
+</html>
